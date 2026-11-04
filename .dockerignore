@@ -32,7 +32,8 @@
 **/launchSettings.json
 
 build.ps1
-build.sh
+build.
+global.json
 
 # Documentation
 CHANGELOG.md

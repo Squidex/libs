@@ -7,10 +7,11 @@
 
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Squidex.Events.EntityFramework.Mysql;
 
-public sealed class MysqlAdapter : IProviderAdapter
+public sealed class MysqlAdapter(ILogger<MysqlAdapter> log) : IProviderAdapter
 {
     public async Task InitializeAsync(DbContext dbContext,
         CancellationToken ct)
@@ -20,12 +21,10 @@ public sealed class MysqlAdapter : IProviderAdapter
         await InitialPositionAsync(dbContext, ct);
     }
 
-    private static async Task CreateUpdatePositionAsync(DbContext dbContext,
+    private async Task CreateUpdatePositionAsync(DbContext dbContext,
         CancellationToken ct)
     {
-        try
-        {
-            var sql = $@"
+        var sql = $@"
 CREATE FUNCTION UpdatePositionV2(eventId CHAR(36)) RETURNS BIGINT
 READS SQL DATA
 DETERMINISTIC
@@ -47,20 +46,13 @@ BEGIN
 
     RETURN newPosition;
 END;";
-            await dbContext.Database.ExecuteSqlRawAsync(sql, ct);
-        }
-        catch (Exception ex) when (ex.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
-        {
-            // MySQL has not simple check function.
-        }
+        await ExecutePrivilegedAsync(dbContext, "function UpdatePositionV2", sql, ct);
     }
 
-    private static async Task CreateUpdatePositionsAsync(DbContext dbContext,
+    private async Task CreateUpdatePositionsAsync(DbContext dbContext,
         CancellationToken ct)
     {
-        try
-        {
-            var sql = $@"
+        var sql = $@"
 CREATE FUNCTION UpdatePositionsV2(eventIds TEXT) RETURNS BIGINT
 READS SQL DATA
 DETERMINISTIC
@@ -100,12 +92,7 @@ BEGIN
 
     RETURN currentPosition;
 END;";
-            await dbContext.Database.ExecuteSqlRawAsync(sql, ct);
-        }
-        catch (Exception ex) when (ex.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
-        {
-            // MySQL has not simple check function.
-        }
+        await ExecutePrivilegedAsync(dbContext, "function UpdatePositionsV2", sql, ct);
     }
 
     private static async Task InitialPositionAsync(DbContext dbContext,
@@ -142,6 +129,75 @@ ON DUPLICATE KEY UPDATE Id = Id;";
         var query = dbContext.Database.SqlQuery<long>($"SELECT UpdatePositionsV2({parameter})");
 
         return (await query.ToListAsync(ct)).Single();
+    }
+
+    private async Task ExecutePrivilegedAsync(DbContext dbContext, string objectName, string sql,
+        CancellationToken ct)
+    {
+        // Creating a function needs more privileges than the data manipulation statements of the event store.
+        // Therefore a failure is not fatal, the statement is written to the log instead, so that an
+        // administrator can execute it manually with a privileged account.
+        try
+        {
+            await dbContext.Database.ExecuteSqlRawAsync(sql, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsAlreadyCreated(ex))
+        {
+            // The function has been created before, either by another instance or by an administrator.
+        }
+        catch (Exception ex) when (IsPrivilegeMissing(ex))
+        {
+            LogMessages.InsufficientPrivileges(log, ex, objectName, sql);
+        }
+        catch (Exception ex)
+        {
+            // Unexpected errors are still fatal, but the statement is logged to simplify the diagnosis.
+            LogMessages.CreationFailed(log, ex, objectName, sql);
+            throw;
+        }
+    }
+
+    private static bool IsAlreadyCreated(Exception exception)
+    {
+        Exception? ex = exception;
+
+        while (ex != null)
+        {
+            // MySQL does not support CREATE FUNCTION IF NOT EXISTS, therefore the error has to be handled.
+            if (ex.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            ex = ex.InnerException;
+        }
+
+        return false;
+    }
+
+    private static bool IsPrivilegeMissing(Exception exception)
+    {
+        Exception? ex = exception;
+
+        while (ex != null)
+        {
+            // Creating a function needs the CREATE ROUTINE privilege and, when binary logging is enabled without
+            // log_bin_trust_function_creators, also the SUPER privilege. There is no driver dependency in this
+            // package to check the error numbers 1142, 1227, 1370 and 1419, therefore the message is used.
+            if (ex.Message.Contains("access denied", StringComparison.OrdinalIgnoreCase) ||
+                ex.Message.Contains("privilege", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            ex = ex.InnerException;
+        }
+
+        return false;
     }
 
     public bool IsDuplicateException(Exception exception)

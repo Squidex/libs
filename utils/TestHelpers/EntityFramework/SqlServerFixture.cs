@@ -33,6 +33,7 @@ public abstract class SqlServerFixture<TContext>(string? reuseId = null) : IAsyn
 
         var serviceCollection =
             new ServiceCollection()
+                .AddLogging()
                 .AddSingleton<IInitializable, DbContextInitializer<TContext>>()
                 .AddDbContextFactory<TContext>(b =>
                 {

@@ -34,6 +34,7 @@ public abstract class MySqlFixture<TContext>(string? reuseId = null) : IAsyncLif
 
         var serviceCollection =
             new ServiceCollection()
+                .AddLogging()
                 .AddSingleton<IInitializable, DbContextInitializer<TContext>>()
                 .AddDbContextFactory<TContext>(b =>
                 {

@@ -7,12 +7,13 @@
 
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using NpgsqlTypes;
 
 namespace Squidex.Events.EntityFramework.Postgres;
 
-public sealed class PostgresAdapter : IProviderAdapter
+public sealed class PostgresAdapter(ILogger<PostgresAdapter> log) : IProviderAdapter
 {
     public async Task InitializeAsync(DbContext dbContext,
         CancellationToken ct)
@@ -22,7 +23,7 @@ public sealed class PostgresAdapter : IProviderAdapter
         await InitialPositionAsync(dbContext, ct);
     }
 
-    private static async Task CreateUpdatePositionAsync(DbContext dbContext,
+    private async Task CreateUpdatePositionAsync(DbContext dbContext,
         CancellationToken ct)
     {
         var sql = Format($@"
@@ -44,10 +45,10 @@ CREATE OR REPLACE FUNCTION UpdatePositionV2(id UUID) RETURNS BIGINT AS $$
         RETURN newPosition;
     END;
 $$ LANGUAGE plpgsql;");
-        await dbContext.Database.ExecuteSqlRawAsync(sql, ct);
+        await ExecutePrivilegedAsync(dbContext, "function UpdatePositionV2", sql, ct);
     }
 
-    private static async Task CreateUpdatePositionsAsync(DbContext dbContext,
+    private async Task CreateUpdatePositionsAsync(DbContext dbContext,
         CancellationToken ct)
     {
         var sql = Format($@"
@@ -86,7 +87,7 @@ CREATE OR REPLACE FUNCTION UpdatePositionsV2(IN ids JSON) RETURNS BIGINT AS $$
         RETURN newPosition;
     END;
 $$ LANGUAGE plpgsql;");
-        await dbContext.Database.ExecuteSqlRawAsync(sql, ct);
+        await ExecutePrivilegedAsync(dbContext, "function UpdatePositionsV2", sql, ct);
     }
 
     private static async Task InitialPositionAsync(DbContext dbContext,
@@ -129,6 +130,51 @@ ON CONFLICT DO NOTHING;");
         var query = dbContext.Database.SqlQueryRaw<long>("SELECT * FROM UpdatePositionsV2(@ids)", parameter);
 
         return (await query.ToListAsync(ct)).Single();
+    }
+
+    private async Task ExecutePrivilegedAsync(DbContext dbContext, string objectName, string sql,
+        CancellationToken ct)
+    {
+        // Creating a function needs more privileges than the data manipulation statements of the event store.
+        // Therefore a failure is not fatal, the statement is written to the log instead, so that an
+        // administrator can execute it manually with a privileged account.
+        // CREATE OR REPLACE does not fail when the function exists already, therefore no extra check is needed.
+        try
+        {
+            await dbContext.Database.ExecuteSqlRawAsync(sql, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsPrivilegeMissing(ex))
+        {
+            LogMessages.InsufficientPrivileges(log, ex, objectName, sql);
+        }
+        catch (Exception ex)
+        {
+            // Unexpected errors are still fatal, but the statement is logged to simplify the diagnosis.
+            LogMessages.CreationFailed(log, ex, objectName, sql);
+            throw;
+        }
+    }
+
+    private static bool IsPrivilegeMissing(Exception exception)
+    {
+        Exception? ex = exception;
+
+        while (ex != null)
+        {
+            // Creating a function needs the CREATE privilege for the schema and the ownership of an existing function.
+            if (ex is PostgresException { SqlState: PostgresErrorCodes.InsufficientPrivilege })
+            {
+                return true;
+            }
+
+            ex = ex.InnerException;
+        }
+
+        return false;
     }
 
     public bool IsDuplicateException(Exception exception)

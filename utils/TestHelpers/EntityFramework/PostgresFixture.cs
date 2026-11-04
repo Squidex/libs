@@ -31,6 +31,7 @@ public abstract class PostgresFixture<TContext>(string? reuseId = null) : IAsync
 
         var serviceCollection =
             new ServiceCollection()
+                .AddLogging()
                 .AddSingleton<IInitializable, DbContextInitializer<TContext>>()
                 .AddDbContextFactory<TContext>(b =>
                 {

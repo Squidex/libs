@@ -34,6 +34,7 @@ public abstract class MariaDbFixture<TContext>(string? reuseId = null) : IAsyncL
 
         var serviceCollection =
             new ServiceCollection()
+                .AddLogging()
                 .AddSingleton<IInitializable, DbContextInitializer<TContext>>()
                 .AddDbContextFactory<TContext>(b =>
                 {
