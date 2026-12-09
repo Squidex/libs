@@ -66,11 +66,18 @@ public sealed class PollingSubscription : IEventSubscription
                     }
                 }
             }
+            catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
+            {
+                isFailed = true;
+
+                // Only cancellations from our own token mean that the subscription has been stopped.
+                await eventSubscriber.OnErrorAsync(this, new SubscriptionStoppedException(ex));
+            }
             catch (Exception ex)
             {
                 isFailed = true;
 
-                await eventSubscriber.OnErrorAsync(this, ex);
+                await eventSubscriber.OnErrorAsync(this, new SubscriptionException(ex));
             }
         });
     }

@@ -44,13 +44,7 @@ internal sealed class MongoEventStoreSubscription : IEventSubscription
 
             if (!position.ReadFromEnd)
             {
-                try
-                {
-                    lastRawPosition = await QueryOldAsync(streamFilter, position);
-                }
-                catch (OperationCanceledException)
-                {
-                }
+                lastRawPosition = await QueryOldAsync(streamFilter, position);
             }
 
             if (stopToken.IsCancellationRequested)
@@ -75,9 +69,14 @@ internal sealed class MongoEventStoreSubscription : IEventSubscription
 
             await QueryCurrentAsync(streamFilter, parsedPosition);
         }
+        catch (OperationCanceledException ex) when (stopToken.IsCancellationRequested)
+        {
+            // Only cancellations from our own token mean that the subscription has been stopped.
+            await eventSubscriber.OnErrorAsync(this, new SubscriptionStoppedException(ex));
+        }
         catch (Exception ex)
         {
-            await eventSubscriber.OnErrorAsync(this, ex);
+            await eventSubscriber.OnErrorAsync(this, new SubscriptionException(ex));
         }
         finally
         {

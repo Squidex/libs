@@ -60,11 +60,15 @@ internal sealed class GetEventStoreSubscription : IEventSubscription
                 {
                     // Consumer too slow.
                 }
+                catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
+                {
+                    // Only cancellations from our own token mean that the subscription has been stopped.
+                    await eventSubscriber.OnErrorAsync(this, new SubscriptionStoppedException(ex));
+                    return;
+                }
                 catch (Exception ex)
                 {
-                    var inner = new InvalidOperationException($"Subscription closed.", ex);
-
-                    await eventSubscriber.OnErrorAsync(this, ex);
+                    await eventSubscriber.OnErrorAsync(this, new SubscriptionException(ex));
                 }
             }
         }, ct);

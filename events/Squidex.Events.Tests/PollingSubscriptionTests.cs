@@ -6,6 +6,7 @@
 // ==========================================================================
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Squidex.Events;
 
@@ -35,7 +36,7 @@ public class PollingSubscriptionTests
 
         var sut = await SubscribeAsync(false);
 
-        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, ex))
+        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, A<SubscriptionException>.That.Matches(x => x.InnerException == ex)))
             .MustHaveHappened();
     }
 
@@ -66,12 +67,12 @@ public class PollingSubscriptionTests
         A.CallTo(() => eventStore.QueryAllAsync(filter, A<StreamPosition>._, A<int>._, A<CancellationToken>._))
             .MustHaveHappenedOnceExactly();
 
-        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, ex))
+        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, A<SubscriptionException>.That.Matches(x => x.InnerException == ex)))
             .MustHaveHappenedOnceExactly();
     }
 
     [Fact]
-    public async Task Should_forward_operation_cancelled_exception_to_subscriber()
+    public async Task Should_forward_unexpected_operation_cancelled_exception_to_subscriber()
     {
         var ex = new OperationCanceledException();
 
@@ -80,8 +81,24 @@ public class PollingSubscriptionTests
 
         var sut = await SubscribeAsync(false);
 
-        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, ex))
+        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, A<SubscriptionException>.That.Matches(x => x.InnerException == ex)))
             .MustHaveHappened();
+    }
+
+    [Fact]
+    public async Task Should_forward_stopped_exception_to_subscriber_if_stopped()
+    {
+        A.CallTo(() => eventStore.QueryAllAsync(filter, position, A<int>._, A<CancellationToken>._))
+            .ReturnsLazily(x => WaitForeverAsync(x.GetArgument<CancellationToken>(3)));
+
+        var sut = await SubscribeAsync(false);
+        await Task.Delay(200);
+
+        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, A<SubscriptionStoppedException>._))
+            .MustHaveHappenedOnceExactly();
+
+        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, A<SubscriptionException>.That.Not.IsInstanceOf(typeof(SubscriptionStoppedException))))
+            .MustNotHaveHappened();
     }
 
     [Fact]
@@ -94,7 +111,7 @@ public class PollingSubscriptionTests
 
         var sut = await SubscribeAsync(false);
 
-        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, ex))
+        A.CallTo(() => eventSubscriber.OnErrorAsync(sut, A<SubscriptionException>.That.Matches(x => x.InnerException == ex)))
             .MustHaveHappened();
     }
 
@@ -147,6 +164,14 @@ public class PollingSubscriptionTests
         await SubscribeAsync(true);
 
         receivedEvents.Should().BeEquivalentTo(events1.Union(events2));
+    }
+
+    private static async IAsyncEnumerable<StoredEvent> WaitForeverAsync(
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        await Task.Delay(Timeout.Infinite, ct);
+
+        yield break;
     }
 
     private StoredEvent CreateEvent(int offset)
