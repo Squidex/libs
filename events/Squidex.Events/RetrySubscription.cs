@@ -16,6 +16,8 @@ public sealed class RetrySubscription<T> : IEventSubscription, IEventSubscriber<
     private readonly IEventSubscriber<T> eventSubscriber;
     private readonly EventSubscriptionSource<T> eventSource;
     private IEventSubscription? currentSubscription;
+    private bool isSubscribing;
+    private bool isFailedWhileSubscribing;
 
     public int ReconnectWaitMs { get; set; } = 5000;
 
@@ -53,7 +55,62 @@ public sealed class RetrySubscription<T> : IEventSubscription, IEventSubscriber<
                 return;
             }
 
-            currentSubscription = eventSource(this);
+            // The source can raise events and errors before it returns the subscription.
+            IEventSubscription subscription;
+            try
+            {
+                isSubscribing = true;
+                isFailedWhileSubscribing = false;
+
+                subscription = eventSource(this);
+            }
+            finally
+            {
+                isSubscribing = false;
+            }
+
+            if (isFailedWhileSubscribing)
+            {
+                // The error handler has already scheduled the reconnect.
+                subscription.Dispose();
+                return;
+            }
+
+            currentSubscription = subscription;
+        }
+    }
+
+    private bool IsCurrent(IEventSubscription subscription)
+    {
+        // Other threads wait here until the subscription has been assigned.
+        lock (retryWindow)
+        {
+            if (isSubscribing)
+            {
+                return !isFailedWhileSubscribing;
+            }
+
+            return ReferenceEquals(subscription, currentSubscription);
+        }
+    }
+
+    private bool TryUnsubscribeFailed(IEventSubscription subscription)
+    {
+        lock (retryWindow)
+        {
+            if (!IsCurrent(subscription))
+            {
+                return false;
+            }
+
+            if (isSubscribing)
+            {
+                isFailedWhileSubscribing = true;
+                return true;
+            }
+
+            Unsubscribe();
+            return true;
         }
     }
 
@@ -66,8 +123,11 @@ public sealed class RetrySubscription<T> : IEventSubscription, IEventSubscriber<
                 return;
             }
 
-            currentSubscription.Dispose();
+            // Clear the field first, so that callbacks during disposal are ignored.
+            var subscription = currentSubscription;
             currentSubscription = null;
+
+            subscription.Dispose();
         }
     }
 
@@ -83,7 +143,7 @@ public sealed class RetrySubscription<T> : IEventSubscription, IEventSubscriber<
 
     async ValueTask IEventSubscriber<T>.OnNextAsync(IEventSubscription subscription, T @event)
     {
-        if (!ReferenceEquals(subscription, currentSubscription))
+        if (!IsCurrent(subscription))
         {
             return;
         }
@@ -91,19 +151,18 @@ public sealed class RetrySubscription<T> : IEventSubscription, IEventSubscriber<
         await eventSubscriber.OnNextAsync(this, @event);
     }
 
-    async ValueTask IEventSubscriber<T>.OnErrorAsync(IEventSubscription subscription, Exception exception)
+    async ValueTask IEventSubscriber<T>.OnErrorAsync(IEventSubscription subscription, SubscriptionException exception)
     {
-        if (exception is OperationCanceledException)
+        // Only a stopped subscription is ignored, everything else (including timeouts) is a real error.
+        if (exception is SubscriptionStoppedException)
         {
             return;
         }
 
-        if (!ReferenceEquals(subscription, currentSubscription))
+        if (!TryUnsubscribeFailed(subscription))
         {
             return;
         }
-
-        Unsubscribe();
 
         if (!retryWindow.CanRetryAfterFailure())
         {

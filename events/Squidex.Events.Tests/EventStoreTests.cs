@@ -23,7 +23,7 @@ public abstract class EventStoreTests
 
         public StreamPosition LastPosition { get; set; }
 
-        public ValueTask OnErrorAsync(IEventSubscription subscription, Exception exception)
+        public ValueTask OnErrorAsync(IEventSubscription subscription, SubscriptionException exception)
         {
             throw exception;
         }

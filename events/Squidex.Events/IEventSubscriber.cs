@@ -15,5 +15,5 @@ public interface IEventSubscriber<T>
 {
     ValueTask OnNextAsync(IEventSubscription subscription, T @event);
 
-    ValueTask OnErrorAsync(IEventSubscription subscription, Exception exception);
+    ValueTask OnErrorAsync(IEventSubscription subscription, SubscriptionException exception);
 }
