@@ -135,17 +135,38 @@ internal sealed class MongoSubscription : IAsyncDisposable, IMessageAck
             return false;
         }
 
-        foreach (var mongoMessage in mongoMessages)
+        for (var i = 0; i < mongoMessages.Count; i++)
         {
             if (ct.IsCancellationRequested)
             {
                 return false;
             }
 
+            var mongoMessage = mongoMessages[i];
+
+            // The first message has just been claimed. The others might have been reset by the cleaner while we handled the previous messages.
+            if (i > 0 && !await ClaimPrefetchedAsync(mongoMessage.Id, updateId, ct))
+            {
+                continue;
+            }
+
             await callback(mongoMessage.ToTransportResult(), this, ct);
         }
 
         return true;
+    }
+
+    private async Task<bool> ClaimPrefetchedAsync(string id, string prefetchId,
+        CancellationToken ct)
+    {
+        // Also restarts the timeout, because the message is only handled from now on.
+        var update =
+            await collection.UpdateOneAsync(Filter.And(Filter.Eq(x => x.Id, id), Filter.Eq(x => x.PrefetchId, prefetchId)),
+                Update
+                    .Set(x => x.TimeHandled, timeProvider.GetUtcNow().UtcDateTime),
+                cancellationToken: ct);
+
+        return !update.IsAcknowledged || update.MatchedCount > 0;
     }
 
     private FilterDefinition<MongoMessage> CreateFilter(DateTime now)

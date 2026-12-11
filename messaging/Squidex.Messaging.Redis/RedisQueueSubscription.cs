@@ -21,7 +21,8 @@ internal sealed class RedisQueueSubscription : IAsyncDisposable, IMessageAck
     {
         timer = new SimpleTimer(async ct =>
         {
-            while (true)
+            // Popping removes the message from the queue, so we must not pop messages that would be ignored after the subscription has been stopped.
+            while (!ct.IsCancellationRequested)
             {
                 var popped = await database.ListRightPopAsync(topicName);
 

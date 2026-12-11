@@ -171,6 +171,22 @@ public sealed class MongoTransport(
             }
         }
 
-        return await collectionTask;
+        try
+        {
+            return await collectionTask;
+        }
+        catch
+        {
+            // Do not cache the failed setup, otherwise the channel cannot be used until the process is restarted.
+            lock (collections)
+            {
+                if (collections.TryGetValue(name, out var current) && current == collectionTask)
+                {
+                    collections.Remove(name);
+                }
+            }
+
+            throw;
+        }
     }
 }

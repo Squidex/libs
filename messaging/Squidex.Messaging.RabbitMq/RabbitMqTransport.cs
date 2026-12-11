@@ -86,7 +86,11 @@ public sealed class RabbitMqTransport(
         await semaphoreSlim.WaitAsync(ct);
         try
         {
-            var properties = new BasicProperties();
+            // The queues are durable, but the messages only survive a restart of the broker if they are persistent.
+            var properties = new BasicProperties
+            {
+                Persistent = true,
+            };
 
             if (transportMessage.Headers.Count > 0)
             {
