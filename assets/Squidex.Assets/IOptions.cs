@@ -9,5 +9,5 @@ namespace Squidex.Assets;
 
 public interface IOptions
 {
-    IEnumerable<(string, string)> ToParameters();
+    IEnumerable<(string Key, string Value)> ToParameters();
 }

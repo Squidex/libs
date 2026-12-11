@@ -176,7 +176,7 @@ public class TusController(AssetTusRunner runner) : ControllerBase
 
             if (remaining < buffer.Length)
             {
-                buffer = buffer[.. (int)remaining];
+                buffer = buffer[..(int)remaining];
             }
 
             var bytesRead = await base.ReadAsync(buffer, cancellationToken);

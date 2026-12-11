@@ -675,10 +675,10 @@ public class DefaultFlowExecutorTests
         var middleware2 = A.Fake<IFlowMiddleware>();
 
         A.CallTo(() => middleware1.InvokeAsync(A<FlowExecutionContext>._, A<NextStepDelegate>._, A<CancellationToken>._))
-            .Invokes(c => c.GetArgument<NextStepDelegate>(1)!.Invoke());
+            .Invokes(c => _ = c.GetArgument<NextStepDelegate>(1)!.Invoke());
 
         A.CallTo(() => middleware2.InvokeAsync(A<FlowExecutionContext>._, A<NextStepDelegate>._, A<CancellationToken>._))
-            .Invokes(c => c.GetArgument<NextStepDelegate>(1)!.Invoke());
+            .Invokes(c => _ = c.GetArgument<NextStepDelegate>(1)!.Invoke());
 
         var localSut = CreateSut(middleware1, middleware2);
 

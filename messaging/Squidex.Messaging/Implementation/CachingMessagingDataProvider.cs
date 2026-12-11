@@ -27,10 +27,10 @@ public sealed class CachingMessagingDataProvider(IMemoryCache cache, IMessagingD
         }) ?? throw new InvalidOperationException("Getting null result from cache.");
     }
 
-    public async Task<IAsyncDisposable> StoreAsync<T>(string group, string key, T entry, TimeSpan expiresAfter,
+    public async Task<IAsyncDisposable> StoreAsync<T>(string group, string key, T value, TimeSpan expiresAfter,
         CancellationToken ct = default) where T : notnull
     {
-        var result = await inner.StoreAsync(group, key, entry, expiresAfter, ct);
+        var result = await inner.StoreAsync(group, key, value, expiresAfter, ct);
 
         cache.Remove(CacheKey(group));
         return result;

@@ -39,7 +39,7 @@ public sealed class RedisTransport(
         return Task.FromResult<IAsyncDisposable?>(null);
     }
 
-    public async Task ProduceAsync(ChannelName target, string instanceName, TransportMessage transportMessage,
+    public async Task ProduceAsync(ChannelName channel, string instanceName, TransportMessage transportMessage,
         CancellationToken ct)
     {
         if (subscriber == null || database == null)
@@ -50,15 +50,15 @@ public sealed class RedisTransport(
 
         var json = JsonSerializer.Serialize(transportMessage);
 
-        if (target.Type == ChannelType.Topic)
+        if (channel.Type == ChannelType.Topic)
         {
-            var channel = new RedisChannel(GetTopicName(target.Name), RedisChannel.PatternMode.Literal);
+            var redisChannel = new RedisChannel(GetTopicName(channel.Name), RedisChannel.PatternMode.Literal);
 
-            await subscriber.PublishAsync(channel, json);
+            await subscriber.PublishAsync(redisChannel, json);
         }
         else
         {
-            await database.ListLeftPushAsync(GetQueueName(target.Name), json);
+            await database.ListLeftPushAsync(GetQueueName(channel.Name), json);
         }
     }
 

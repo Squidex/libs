@@ -9,7 +9,7 @@ namespace Squidex.Hosting;
 
 public interface IUrlGenerator
 {
-    (string, int? Port) BuildHost();
+    (string Host, int? Port) BuildHost();
 
     string BuildCallbackUrl();
 

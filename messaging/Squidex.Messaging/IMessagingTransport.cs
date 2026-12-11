@@ -16,7 +16,7 @@ public delegate Task MessageTransportCallback(TransportResult transportResult, I
 
 public interface IMessagingTransport : IInitializable
 {
-    Task<IAsyncDisposable?> CreateChannelAsync(ChannelName channel, string instanceName, bool consume, ProducerOptions options,
+    Task<IAsyncDisposable?> CreateChannelAsync(ChannelName channel, string instanceName, bool consume, ProducerOptions producerOptions,
         CancellationToken ct);
 
     Task ProduceAsync(ChannelName channel, string instanceName, TransportMessage transportMessage,

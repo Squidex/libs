@@ -24,7 +24,7 @@ public class OpenAIEmbeddingsTests
         Assert.Equal(3072, vector.Length);
     }
 
-    private static async Task<(IEmbeddings, IServiceProvider)> CreateSutAsync()
+    private static async Task<(IEmbeddings Sut, IServiceProvider Services)> CreateSutAsync()
     {
         var services =
             new ServiceCollection()

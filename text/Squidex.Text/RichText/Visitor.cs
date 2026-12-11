@@ -237,12 +237,12 @@ public abstract class Visitor
         var prevIsLastInContainer = IsLastInContainer;
         var prevIsFirstInContainer = IsFirstInContainer;
 
-        node.IterateContent((self: this, state, action), options, static (child, s, isFirst, isLast) =>
+        node.IterateContent((Self: this, State: state, Action: action), options, static (child, s, isFirst, isLast) =>
         {
-            s.self.IsFirstInContainer = isFirst;
-            s.self.IsLastInContainer = isLast;
+            s.Self.IsFirstInContainer = isFirst;
+            s.Self.IsLastInContainer = isLast;
 
-            s.action(child, s.state);
+            s.Action(child, s.State);
         });
 
         IsLastInContainer = prevIsLastInContainer;

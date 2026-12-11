@@ -80,12 +80,12 @@ public sealed class MongoAssetKeyValueStore<T> : IAssetKeyValueStore<T>, IInitia
         }
     }
 
-    public Task SetAsync(string key, T value, DateTimeOffset expires,
+    public Task SetAsync(string key, T value, DateTimeOffset expiration,
         CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
-        var utcExpires = expires.UtcDateTime;
+        var utcExpires = expiration.UtcDateTime;
 
         return collection.UpdateOneAsync(x => x.Key == key,
             Builders<MongoAssetKeyValueEntity<T>>.Update

@@ -11,7 +11,7 @@ namespace Squidex.Flows.CronJobs.Internal;
 
 public sealed record CronJobEntry<T>
 {
-    required public CronJob<T> Job { get; set; }
+    public required CronJob<T> Job { get; set; }
 
-    required public Instant NextTime { get; set; }
+    public required Instant NextTime { get; set; }
 }

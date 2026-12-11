@@ -105,7 +105,7 @@ public class DalLETests
         Assert.NotNull(markdownImage?.LastChild);
     }
 
-    private static async Task<(IChatAgent, IServiceProvider)> CreateSutAsync(bool downloadImage)
+    private static async Task<(IChatAgent Sut, IServiceProvider Services)> CreateSutAsync(bool downloadImage)
     {
         var services =
             new ServiceCollection()

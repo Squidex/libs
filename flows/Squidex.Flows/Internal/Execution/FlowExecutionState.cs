@@ -11,15 +11,15 @@ namespace Squidex.Flows.Internal.Execution;
 
 public sealed class FlowExecutionState<TContext> where TContext : FlowContext
 {
-    required public Guid InstanceId { get; set; }
+    public required Guid InstanceId { get; set; }
 
-    required public string OwnerId { get; set; }
+    public required string OwnerId { get; set; }
 
-    required public string DefinitionId { get; set; }
+    public required string DefinitionId { get; set; }
 
-    required public FlowDefinition Definition { get; set; }
+    public required FlowDefinition Definition { get; set; }
 
-    required public TContext Context { get; set; }
+    public required TContext Context { get; set; }
 
     public string Description { get; set; } = string.Empty;
 

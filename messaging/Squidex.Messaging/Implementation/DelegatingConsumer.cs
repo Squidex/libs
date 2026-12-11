@@ -5,6 +5,7 @@
 //  All rights reserved. Licensed under the MIT license.
 // ==========================================================================
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -19,6 +20,7 @@ internal sealed class DelegatingConsumer : IBackgroundProcess
     private readonly string instanceName;
     private readonly string activity;
     private readonly List<IAsyncDisposable> openSubscriptions = [];
+    private readonly ConcurrentDictionary<TaskCompletionSource, bool> runningMessages = new ConcurrentDictionary<TaskCompletionSource, bool>();
     private readonly ChannelName channelName;
     private readonly ChannelOptions channelOptions;
     private readonly HandlerPipeline pipeline;
@@ -27,7 +29,7 @@ internal sealed class DelegatingConsumer : IBackgroundProcess
     private readonly IMessagingTransport messagingTransport;
     private readonly ILogger<DelegatingConsumer> log;
     private IAsyncDisposable? channelDisposable;
-    private bool isReleased;
+    private volatile bool isReleased;
 
     public string Name => $"Messaging.Consumer({channelName.Name})";
 
@@ -78,6 +80,9 @@ internal sealed class DelegatingConsumer : IBackgroundProcess
     {
         isReleased = true;
 
+        // Messages that have not been started are skipped, but running handlers complete while the subscriptions can still acknowledge them.
+        await Task.WhenAll(runningMessages.Keys.Select(x => x.Task)).WaitAsync(ct);
+
         foreach (var subscription in openSubscriptions)
         {
             await subscription.DisposeAsync();
@@ -89,10 +94,15 @@ internal sealed class DelegatingConsumer : IBackgroundProcess
         }
     }
 
-    private async Task OnScheduledMessage((SerializedObject source, TransportResult transportResult, IMessageAck Ack) args,
+    private async Task OnScheduledMessage((SerializedObject Source, TransportResult TransportResult, IMessageAck Ack) args,
         CancellationToken ct)
     {
         var (source, transportResult, ack) = args;
+
+        var running = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        runningMessages.TryAdd(running, true);
+
+        var isSkipped = false;
         try
         {
             (object Message, Type Type) deserialized;
@@ -116,10 +126,15 @@ internal sealed class DelegatingConsumer : IBackgroundProcess
 
             var shouldLog = channelOptions.LogMessage?.Invoke(deserialized.Message) == true;
 
+            // The timeout applies to the message, otherwise many handlers could exceed the timeout of the transport.
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(channelOptions.Timeout);
+
             foreach (var handler in handlers)
             {
                 if (isReleased)
                 {
+                    isSkipped = true;
                     return;
                 }
 
@@ -130,12 +145,7 @@ internal sealed class DelegatingConsumer : IBackgroundProcess
                         LogMessages.HandlingMessage(log, deserialized.Message, channelName, handler);
                     }
 
-                    using (var linked = CancellationTokenSource.CreateLinkedTokenSource(ct))
-                    {
-                        linked.CancelAfter(channelOptions.Timeout);
-
-                        await handler(deserialized.Message, linked.Token);
-                    }
+                    await handler(deserialized.Message, timeout.Token);
 
                     if (shouldLog)
                     {
@@ -158,10 +168,18 @@ internal sealed class DelegatingConsumer : IBackgroundProcess
         }
         finally
         {
-            if (!isReleased)
+            try
             {
-                // Ignore cancellation, better to delete the message, even if cancelled.
-                await ack.OnSuccessAsync(transportResult, default);
+                if (!isSkipped)
+                {
+                    // Ignore cancellation, better to delete the message, even if cancelled.
+                    await ack.OnSuccessAsync(transportResult, default);
+                }
+            }
+            finally
+            {
+                runningMessages.TryRemove(running, out _);
+                running.SetResult();
             }
         }
     }

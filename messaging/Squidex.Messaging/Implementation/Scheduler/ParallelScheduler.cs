@@ -19,7 +19,8 @@ public sealed class ParallelScheduler : IScheduler
         {
             MaxMessagesPerTask = 1,
             MaxDegreeOfParallelism = maxDegreeOfParallelism,
-            BoundedCapacity = 1,
+            // The capacity includes the running actions, so it must not be lower than the parallelism.
+            BoundedCapacity = maxDegreeOfParallelism,
         });
     }
 
@@ -46,6 +47,6 @@ public sealed class ParallelScheduler : IScheduler
     public Task ExecuteAsync<TArgs>(TArgs args, Func<TArgs, CancellationToken, Task> action,
         CancellationToken ct)
     {
-        return actionBlock.SendAsync(() => action(args, ct));
+        return actionBlock.SendAsync(() => action(args, ct), ct);
     }
 }

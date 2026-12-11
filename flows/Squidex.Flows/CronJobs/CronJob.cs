@@ -9,11 +9,11 @@ namespace Squidex.Flows.CronJobs;
 
 public sealed record CronJob<TContext>
 {
-    required public string Id { get; set; }
+    public required string Id { get; set; }
 
-    required public string CronExpression { get; set; }
+    public required string CronExpression { get; set; }
 
-    required public string? CronTimezone { get; set; }
+    public required string? CronTimezone { get; set; }
 
-    required public TContext Context { get; set; }
+    public required TContext Context { get; set; }
 }

@@ -22,7 +22,7 @@ public sealed class DeepLTranslationService(IHttpClientFactory httpClientFactory
     private readonly DeepLTranslationOptions options = options.Value;
 
     // Only holds one entry per language pair, resolved from the configured glossary name.
-    private readonly ConcurrentDictionary<string, string?> glossaryIds = new ();
+    private readonly ConcurrentDictionary<string, string?> glossaryIds = new();
 
     private sealed class TranslationsDto
     {
@@ -106,9 +106,9 @@ public sealed class DeepLTranslationService(IHttpClientFactory httpClientFactory
         }
 
         var url =
-            options.AuthKey.EndsWith(":fx", StringComparison.Ordinal) ?
-            UrlFree :
-            UrlPaid;
+            options.AuthKey.EndsWith(":fx", StringComparison.Ordinal)
+                ? UrlFree
+                : UrlPaid;
 
         using var httpClient = CreateClient();
 

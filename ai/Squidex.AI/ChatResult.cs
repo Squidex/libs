@@ -9,11 +9,11 @@ namespace Squidex.AI;
 
 public sealed record ChatResult
 {
-    required public ChatMetadata Metadata { get; init; }
+    public required ChatMetadata Metadata { get; init; }
 
-    required public List<ToolStartEvent> ToolStarts { get; set; }
+    public required List<ToolStartEvent> ToolStarts { get; set; }
 
-    required public List<ToolEndEvent> ToolEnds { get; set; }
+    public required List<ToolEndEvent> ToolEnds { get; set; }
 
-    required public string Content { get; init; }
+    public required string Content { get; init; }
 }

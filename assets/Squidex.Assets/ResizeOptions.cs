@@ -43,7 +43,7 @@ public sealed class ResizeOptions : IOptions
         get => TargetWidth > 0 || TargetHeight > 0 || Quality > 0;
     }
 
-    public IEnumerable<(string, string)> ToParameters()
+    public IEnumerable<(string Key, string Value)> ToParameters()
     {
         if (Mode != default)
         {

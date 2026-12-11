@@ -13,7 +13,7 @@ namespace Squidex.Hosting.Ssrf;
 public class SsrfProtectionHandlerTests
 {
     private readonly SsrfCustomHandler sut;
-    private readonly SsrfOptions options = new ();
+    private readonly SsrfOptions options = new();
 
     private sealed class SsrfCustomHandler(IOptions<SsrfOptions> options) : SsrfProtectionHandler(options)
     {

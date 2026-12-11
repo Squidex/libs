@@ -111,17 +111,34 @@ public sealed class FolderAssetStore(IOptions<FolderAssetOptions> options, ILogg
 
         Directory.CreateDirectory(file.Directory!.FullName);
 
-        try
-        {
-            await using (var fileStream = OpenWrite(file, overwrite))
-            {
-                await stream.CopyToAsync(fileStream, BufferSize, ct);
-            }
-        }
-        catch (IOException) when (file.Exists)
+        if (!overwrite && file.Exists)
         {
             throw new AssetAlreadyExistsException(file.Name);
         }
+
+        // Write to a temporary file in the same folder and move it afterwards, so that readers never see a partial file.
+        var tempPath = Path.Combine(file.Directory.FullName, $".{file.Name}.{Guid.NewGuid():N}.tmp");
+
+        try
+        {
+            await using (var fileStream = OpenWrite(tempPath))
+            {
+                await stream.CopyToAsync(fileStream, BufferSize, ct);
+            }
+
+            File.Move(tempPath, file.FullName, overwrite);
+        }
+        catch (IOException) when (!overwrite && File.Exists(file.FullName))
+        {
+            throw new AssetAlreadyExistsException(file.Name);
+        }
+        finally
+        {
+            // The temporary file only exists here if writing or moving failed.
+            File.Delete(tempPath);
+        }
+
+        file.Refresh();
 
         return file.Length;
     }
@@ -199,9 +216,9 @@ public sealed class FolderAssetStore(IOptions<FolderAssetOptions> options, ILogg
             FileOptions.Asynchronous | FileOptions.SequentialScan);
     }
 
-    private static FileStream OpenWrite(FileInfo file, bool overwrite)
+    private static FileStream OpenWrite(string path)
     {
-        return new FileStream(file.FullName, overwrite ? FileMode.Create : FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize,
+        return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize,
             FileOptions.Asynchronous | FileOptions.SequentialScan);
     }
 

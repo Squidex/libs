@@ -9,9 +9,9 @@ namespace Squidex.Text.RichText.Model;
 
 public class RichTextOptions
 {
-    required public HashSet<string> NodeTypes { get; init; } = [];
+    public required HashSet<string> NodeTypes { get; init; } = [];
 
-    required public HashSet<string> MarkTypes { get; init; } = [];
+    public required HashSet<string> MarkTypes { get; init; } = [];
 
     public virtual bool IsSupportedNodeType(string type)
     {

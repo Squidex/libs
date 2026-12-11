@@ -94,9 +94,9 @@ internal static class FilterBuilder
             {
                 var like = Expression.Call(DbLikeMethod, DbFunctions, EventStreamMember, Parameterize(ToLikePattern(prefix)), DbLikeEscape);
 
-                combinedExpression = combinedExpression == null ?
-                    like :
-                    Expression.OrElse(combinedExpression, like);
+                combinedExpression = combinedExpression == null
+                    ? like
+                    : Expression.OrElse(combinedExpression, like);
             }
 
             return q.Where(Expression.Lambda<Func<EFEventCommit, bool>>(combinedExpression!, CommitParameterType));

@@ -38,7 +38,7 @@ public sealed class MongoTransport(
         return Task.CompletedTask;
     }
 
-    public async Task<IAsyncDisposable?> CreateChannelAsync(ChannelName channel, string instanceName, bool consume, ProducerOptions options,
+    public async Task<IAsyncDisposable?> CreateChannelAsync(ChannelName channel, string instanceName, bool consume, ProducerOptions producerOptions,
         CancellationToken ct)
     {
         if (!consume)
@@ -57,15 +57,15 @@ public sealed class MongoTransport(
                 InstanceName = instanceName,
             };
 
-            subscription = await messagingDataProvider.StoreAsync(channelName, instanceName, value, this.options.SubscriptionExpiration, ct);
+            subscription = await messagingDataProvider.StoreAsync(channelName, instanceName, value, options.SubscriptionExpiration, ct);
         }
 
         IAsyncDisposable result = new MongoTransportCleaner(
             channelCollection,
             channelName,
-            options.Timeout,
-            options.Expires,
-            this.options.UpdateInterval,
+            producerOptions.Timeout,
+            producerOptions.Expires,
+            options.UpdateInterval,
             log,
             timeProvider);
 
@@ -171,6 +171,22 @@ public sealed class MongoTransport(
             }
         }
 
-        return await collectionTask;
+        try
+        {
+            return await collectionTask;
+        }
+        catch
+        {
+            // Do not cache the failed setup, otherwise the channel cannot be used until the process is restarted.
+            lock (collections)
+            {
+                if (collections.TryGetValue(name, out var current) && current == collectionTask)
+                {
+                    collections.Remove(name);
+                }
+            }
+
+            throw;
+        }
     }
 }

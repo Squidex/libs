@@ -34,5 +34,5 @@ public sealed record ToolStringArgumentSpec(string Description) : ToolArgumentSp
 
 public sealed record ToolEnumArgumentSpec(string Description) : ToolArgumentSpec(Description)
 {
-    required public string[] Values { get; set; }
+    public required string[] Values { get; set; }
 }

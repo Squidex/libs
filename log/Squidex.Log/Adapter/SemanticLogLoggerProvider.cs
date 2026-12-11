@@ -46,10 +46,10 @@ public class SemanticLogLoggerProvider : ILoggerProvider
             return NullLogger.Instance;
         }
 
-        return loggers.TryGetValue(categoryName, out var logger) ?
-            logger :
+        return loggers.TryGetValue(categoryName, out var logger)
+            ? logger
 #pragma warning disable MA0106 // Avoid closure by using an overload with the 'factoryArgument' parameter
-            loggers.GetOrAdd(categoryName, x =>
+            : loggers.GetOrAdd(categoryName, x =>
             {
                 var appender = new CategoryNameAppender(x);
 

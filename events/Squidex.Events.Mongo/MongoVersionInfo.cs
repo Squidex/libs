@@ -9,7 +9,6 @@ using System.Globalization;
 using MongoDB.Bson;
 using MongoDB.Driver;
 
-#pragma warning disable SA1313 // Parameter names should begin with lower-case letter
 #pragma warning disable MA0048 // File name must match type name
 
 namespace Squidex.Events.Mongo;
@@ -30,7 +29,7 @@ public record struct MongoVersionInfo(MongoDerivate Dervivate, int Major)
         var versionString = document["version"].AsString;
         var versionMajor = versionString.Split('.')[0];
 
-        int.TryParse(versionMajor, NumberStyles.Integer, CultureInfo.InvariantCulture, out int version);
+        _ = int.TryParse(versionMajor, NumberStyles.Integer, CultureInfo.InvariantCulture, out int version);
 
         return new MongoVersionInfo(derivate, version);
     }

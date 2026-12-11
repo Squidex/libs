@@ -47,9 +47,9 @@ public abstract class MessagingSerializerBase : IMessagingSerializer
         }
 
         var typeString =
-            IgnoreVersionInTypeString ?
-                message.GetType().GetShortTypeName() :
-                message.GetType().AssemblyQualifiedName;
+            IgnoreVersionInTypeString
+                ? message.GetType().GetShortTypeName()
+                : message.GetType().AssemblyQualifiedName;
 
         if (string.IsNullOrWhiteSpace(typeString))
         {

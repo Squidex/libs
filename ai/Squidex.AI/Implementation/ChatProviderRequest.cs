@@ -9,15 +9,15 @@ namespace Squidex.AI.Implementation;
 
 public sealed class ChatProviderRequest
 {
-    required public ChatContext Context { get; init; }
+    public required ChatContext Context { get; init; }
 
-    required public ChatHistory History { get; init; }
+    public required ChatHistory History { get; init; }
 
-    required public List<IChatTool> Tools { get; init; }
+    public required List<IChatTool> Tools { get; init; }
 
-    required public Dictionary<string, string> ToolData { get; init; }
+    public required Dictionary<string, string> ToolData { get; init; }
 
-    required public string? Tool { get; set; }
+    public required string? Tool { get; set; }
 
-    required public IChatAgent ChatAgent { get; init; }
+    public required IChatAgent ChatAgent { get; init; }
 }

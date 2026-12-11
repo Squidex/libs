@@ -14,16 +14,16 @@ namespace Squidex.Events.Mongo;
 
 public partial class MongoEventStore
 {
-    public IEventSubscription CreateSubscription(IEventSubscriber<StoredEvent> subscriber, StreamFilter filter = default, StreamPosition position = default)
+    public IEventSubscription CreateSubscription(IEventSubscriber<StoredEvent> eventSubscriber, StreamFilter filter = default, StreamPosition position = default)
     {
-        ArgumentNullException.ThrowIfNull(subscriber);
+        ArgumentNullException.ThrowIfNull(eventSubscriber);
 
         if (CanUseChangeStreams)
         {
-            return new MongoEventStoreSubscription(this, subscriber, filter, position, queryStrategy, timeProvider);
+            return new MongoEventStoreSubscription(this, eventSubscriber, filter, position, queryStrategy, timeProvider);
         }
 
-        return new PollingSubscription(this, subscriber, filter, position, options.Value.PollingInterval);
+        return new PollingSubscription(this, eventSubscriber, filter, position, options.Value.PollingInterval);
     }
 
     public async Task<IReadOnlyList<StoredEvent>> QueryStreamAsync(string streamName, long afterStreamPosition = EventsVersion.Empty,

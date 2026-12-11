@@ -18,7 +18,7 @@ public sealed class BlurOptions : IOptions
 
     public IEnumerable<KeyValuePair<string, string>>? ExtraParameters { get; set; }
 
-    public IEnumerable<(string, string)> ToParameters()
+    public IEnumerable<(string Key, string Value)> ToParameters()
     {
         if (ComponentX != default)
         {

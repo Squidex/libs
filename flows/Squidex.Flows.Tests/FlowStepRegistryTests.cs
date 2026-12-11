@@ -100,9 +100,12 @@ public class FlowStepRegistryTests
     [Obsolete("Obsolete step")]
     public sealed record ObsoleteStep : FlowStep
     {
+        // Covers an obsolete property without a reason.
+#pragma warning disable MA0070 // Obsolete attributes should include explanations
         [Editor(FlowStepEditor.Text)]
         [Obsolete]
         public string Text1 { get; set; }
+#pragma warning restore MA0070 // Obsolete attributes should include explanations
 
         [Editor(FlowStepEditor.Text)]
         [Obsolete("Use property 3")]

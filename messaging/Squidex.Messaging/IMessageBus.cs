@@ -12,6 +12,6 @@ public interface IMessageBus
     Task PublishAsync(object message, string? key = null,
         CancellationToken ct = default);
 
-    Task PublishToChannelAsync(object message, ChannelName name, string? key = null,
+    Task PublishToChannelAsync(object message, ChannelName channel, string? key = null,
         CancellationToken ct = default);
 }
