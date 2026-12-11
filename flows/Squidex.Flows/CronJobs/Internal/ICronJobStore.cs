@@ -17,7 +17,7 @@ public interface ICronJobStore<TContext>
     IAsyncEnumerable<CronJobResult<TContext>> QueryPendingAsync(Instant now,
         CancellationToken ct);
 
-    Task StoreAsync(CronJobEntry<TContext> task,
+    Task StoreAsync(CronJobEntry<TContext> entry,
         CancellationToken ct);
 
     Task ScheduleAsync(List<CronJobUpdate> updates,

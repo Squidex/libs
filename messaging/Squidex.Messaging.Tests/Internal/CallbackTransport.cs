@@ -23,7 +23,7 @@ internal sealed class CallbackTransport : IMessagingTransport
         return Task.CompletedTask;
     }
 
-    public Task<IAsyncDisposable?> CreateChannelAsync(ChannelName channel, string instanceName, bool consume, ProducerOptions options,
+    public Task<IAsyncDisposable?> CreateChannelAsync(ChannelName channel, string instanceName, bool consume, ProducerOptions producerOptions,
         CancellationToken ct)
     {
         return Task.FromResult<IAsyncDisposable?>(null);

@@ -12,9 +12,11 @@ namespace Squidex.Assets;
 
 public abstract class AssetThumbnailGeneratorTests
 {
+#pragma warning disable SA1304 // Non-private readonly fields should begin with upper-case letter
 #pragma warning disable SA1401 // Fields should be private
     protected readonly IAssetThumbnailGenerator sut;
 #pragma warning restore SA1401 // Fields should be private
+#pragma warning restore SA1304 // Non-private readonly fields should begin with upper-case letter
 
     public static TheoryData<ImageFormat, ImageFormat> GetConversions()
     {

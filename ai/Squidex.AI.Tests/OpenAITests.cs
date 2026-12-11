@@ -344,7 +344,7 @@ public class OpenAITests
         }
     }
 
-    private static async Task<(IChatAgent, IServiceProvider)> CreateSutAsync()
+    private static async Task<(IChatAgent Sut, IServiceProvider Services)> CreateSutAsync()
     {
         var services =
             new ServiceCollection()

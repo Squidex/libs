@@ -72,7 +72,7 @@ public sealed class UrlGenerator : IUrlGenerator
         return callbackUrl.BuildFullUrl(path, trailingSlash);
     }
 
-    public (string, int? Port) BuildHost()
+    public (string Host, int? Port) BuildHost()
     {
         if (!TryBuildHost(baseUrl, out var host))
         {

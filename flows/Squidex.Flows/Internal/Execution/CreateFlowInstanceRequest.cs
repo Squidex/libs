@@ -9,15 +9,15 @@ namespace Squidex.Flows.Internal.Execution;
 
 public readonly record struct CreateFlowInstanceRequest<TContext>
 {
-    required public string OwnerId { get; init; }
+    public required string OwnerId { get; init; }
 
-    required public string DefinitionId { get; init; }
+    public required string DefinitionId { get; init; }
 
     public string? Description { get; init; }
 
     public string? ScheduleKey { get; init; }
 
-    required public FlowDefinition Definition { get; init; }
+    public required FlowDefinition Definition { get; init; }
 
-    required public TContext Context { get; init; }
+    public required TContext Context { get; init; }
 }

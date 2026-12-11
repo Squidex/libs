@@ -72,16 +72,16 @@ public sealed class HtmlWriterVisitor : Visitor
             attributes.Add(("class", $"language-{language}"));
         }
 
-        RenderBlock(node, (self: this, node, language), "pre", static s =>
+        RenderBlock(node, (Self: this, Node: node, Language: language), "pre", static s =>
         {
-            if (!string.IsNullOrWhiteSpace(s.language))
+            if (!string.IsNullOrWhiteSpace(s.Language))
             {
-                s.self.attributes.Add(("data-code-block-language", s.language));
+                s.Self.attributes.Add(("data-code-block-language", s.Language));
             }
 
-            s.self.RenderBlock(s.node, s, "code", static s =>
+            s.Self.RenderBlock(s.Node, s, "code", static s =>
             {
-                s.self.VisitChildren(s.node);
+                s.Self.VisitChildren(s.Node);
             });
         }, true);
     }
@@ -108,38 +108,38 @@ public sealed class HtmlWriterVisitor : Visitor
 
     protected override void VisitBlockquote(INode node)
     {
-        RenderBlock(node, (self: this, node), "blockquote",
-            static s => s.self.VisitChildren(s.node));
+        RenderBlock(node, (Self: this, Node: node), "blockquote",
+            static s => s.Self.VisitChildren(s.Node));
     }
 
     protected override void VisitBulletList(INode node)
     {
-        RenderBlock(node, (self: this, node), "ul",
-            static s => s.self.VisitChildren(s.node));
+        RenderBlock(node, (Self: this, Node: node), "ul",
+            static s => s.Self.VisitChildren(s.Node));
     }
 
     protected override void VisitHeading(INode node, int level)
     {
-        RenderBlock(node, (self: this, node), GetHeading(level),
-            static s => s.self.VisitChildren(s.node));
+        RenderBlock(node, (Self: this, Node: node), GetHeading(level),
+            static s => s.Self.VisitChildren(s.Node));
     }
 
     protected override void VisitListItem(INode node)
     {
-        RenderBlock(node, (self: this, node), "li",
-            static s => s.self.VisitChildren(s.node));
+        RenderBlock(node, (Self: this, Node: node), "li",
+            static s => s.Self.VisitChildren(s.Node));
     }
 
     protected override void VisitOrderedList(INode node)
     {
-        RenderBlock(node, (self: this, node), "ol",
-            static s => s.self.VisitChildren(s.node));
+        RenderBlock(node, (Self: this, Node: node), "ol",
+            static s => s.Self.VisitChildren(s.Node));
     }
 
     protected override void VisitParagraph(INode node)
     {
-        RenderBlock(node, (self: this, node), "p",
-            static s => s.self.VisitChildren(s.node));
+        RenderBlock(node, (Self: this, Node: node), "p",
+            static s => s.Self.VisitChildren(s.Node));
     }
 
     protected override void VisitClassName(IMark mark, Action inner, string className)

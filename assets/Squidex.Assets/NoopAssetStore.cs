@@ -15,7 +15,7 @@ public sealed class NoopAssetStore : IAssetStore
         throw new NotSupportedException();
     }
 
-    public Task CopyAsync(string sourceFileName, string fileName,
+    public Task CopyAsync(string sourceFileName, string targetFileName,
         CancellationToken ct = default)
     {
         throw new NotSupportedException();

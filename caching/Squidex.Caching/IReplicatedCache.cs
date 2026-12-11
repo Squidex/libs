@@ -15,7 +15,7 @@ public interface IReplicatedCache
     Task AddAsync(IEnumerable<KeyValuePair<string, object?>> items, TimeSpan expiration,
         CancellationToken ct = default);
 
-    Task RemoveAsync(string keys,
+    Task RemoveAsync(string key,
         CancellationToken ct = default);
 
     Task RemoveAsync(string key1, string key2,

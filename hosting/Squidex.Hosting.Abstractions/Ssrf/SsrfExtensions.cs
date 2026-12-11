@@ -21,7 +21,7 @@ public static class SsrfExtensions
         builder.AddHttpMessageHandler<SsrfProtectionHandler>();
         builder.ConfigurePrimaryHttpMessageHandler(services =>
         {
-            var options = services.GetService<IOptions<SsrfOptions>>()?.Value ?? new ();
+            var options = services.GetService<IOptions<SsrfOptions>>()?.Value ?? new();
 
             return new SocketsHttpHandler
             {

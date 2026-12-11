@@ -94,9 +94,9 @@ internal sealed class QueryByGlobalPosition(IMongoCollection<MongoEventCommit> c
         var globalPosition = Math.Max(1, streamPosition.GlobalPosition);
 
         var byPosition =
-            streamPosition.IsEndOfCommit ?
-                Filters.Gt(x => x.GlobalPosition, globalPosition) :
-                Filters.Gte(x => x.GlobalPosition, globalPosition);
+            streamPosition.IsEndOfCommit
+                ? Filters.Gt(x => x.GlobalPosition, globalPosition)
+                : Filters.Gte(x => x.GlobalPosition, globalPosition);
 
         return Filters.And(byPosition, ByStream(filter));
     }

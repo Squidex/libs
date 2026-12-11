@@ -34,7 +34,7 @@ public class PineconeTests
         Assert.Contains(message.ToolEnds.Select(x => x.Tool), x => x is PineconeTool);
     }
 
-    private static async Task<(IChatAgent, IServiceProvider)> CreateSutAsync()
+    private static async Task<(IChatAgent Sut, IServiceProvider Services)> CreateSutAsync()
     {
         var services =
             new ServiceCollection()

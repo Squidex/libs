@@ -190,7 +190,7 @@ public static class UploadHttpClientExtension
         return bytes;
     }
 
-    private static async Task<(long, bool)> GetUploadProgressCoreAsync(this HttpClient httpClient, Uri uri, string fileId,
+    private static async Task<(long Offset, bool IsFound)> GetUploadProgressCoreAsync(this HttpClient httpClient, Uri uri, string fileId,
         CancellationToken ct)
     {
         var request =

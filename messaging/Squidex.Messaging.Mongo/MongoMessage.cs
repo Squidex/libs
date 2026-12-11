@@ -11,7 +11,7 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace Squidex.Messaging.Mongo;
 
-internal sealed class MongoMessage
+public sealed class MongoMessage
 {
     public string Id { get; init; }
 

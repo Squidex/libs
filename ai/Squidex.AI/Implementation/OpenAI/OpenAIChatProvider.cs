@@ -220,9 +220,9 @@ public sealed class OpenAIChatProvider(IOptions<OpenAIChatOptions> options) : IC
 
     private static ToolChoice ConvertTool(ChatProviderRequest request)
     {
-        return request.Tool != null ?
-            ToolChoice.FunctionChoice(request.Tool) :
-            ToolChoice.Auto;
+        return request.Tool != null
+            ? ToolChoice.FunctionChoice(request.Tool)
+            : ToolChoice.Auto;
     }
 
     private static List<OpenAIMessage> ConvertHistory(ChatProviderRequest request)

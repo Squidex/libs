@@ -35,7 +35,7 @@ public class DalLEPipeTests
         Assert.Contains("](https://oaidalleapiprodscus.blob.core.windows.net", message1.Content, StringComparison.Ordinal);
     }
 
-    private static async Task<(IChatAgent, IServiceProvider)> CreateSutAsync(bool downloadImage)
+    private static async Task<(IChatAgent Sut, IServiceProvider Services)> CreateSutAsync(bool downloadImage)
     {
         var services =
             new ServiceCollection()

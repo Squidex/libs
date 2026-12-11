@@ -24,31 +24,31 @@ public sealed record ChatHistoryLoaded : ChatEvent
 
 public sealed record ToolStartEvent : ChatEvent
 {
-    required public IChatTool Tool { get; init; }
+    public required IChatTool Tool { get; init; }
 
-    required public Dictionary<string, ToolValue> Arguments { get; set; }
+    public required Dictionary<string, ToolValue> Arguments { get; set; }
 }
 
 public sealed record ToolEndEvent : ChatEvent
 {
-    required public IChatTool Tool { get; init; }
+    public required IChatTool Tool { get; init; }
 
-    required public string Result { get; set; }
+    public required string Result { get; set; }
 }
 
 public sealed record MetadataEvent : ChatEvent
 {
-    required public ChatMetadata Metadata { get; init; }
+    public required ChatMetadata Metadata { get; init; }
 }
 
 public sealed record ChunkEvent : ChatEvent
 {
-    required public string Content { get; init; }
+    public required string Content { get; init; }
 }
 
 public sealed record ChatFinishEvent : InternalChatEvent
 {
-    required public int NumInputTokens { get; init; }
+    public required int NumInputTokens { get; init; }
 
-    required public int NumOutputTokens { get; init; }
+    public required int NumOutputTokens { get; init; }
 }

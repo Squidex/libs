@@ -15,7 +15,7 @@ internal sealed class FTPClientPool(Func<IAsyncFtpClient> clientFactory, int cli
     private readonly Queue<IAsyncFtpClient> pool = new Queue<IAsyncFtpClient>();
     private int created;
 
-    public async Task<(IAsyncFtpClient, bool IsNew)> GetClientAsync(
+    public async Task<(IAsyncFtpClient Client, bool IsNew)> GetClientAsync(
         CancellationToken ct)
     {
         var clientTask = GetClientCoreAsync();

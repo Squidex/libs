@@ -308,7 +308,7 @@ public static class HtmlEntity
             }
             else if (c == ';')
             {
-                var entity = source[entityStart.. (i + 1)];
+                var entity = source[entityStart..(i + 1)];
 
                 entityStart = -1;
 

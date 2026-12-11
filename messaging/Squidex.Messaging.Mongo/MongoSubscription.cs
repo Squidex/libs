@@ -41,11 +41,11 @@ internal sealed class MongoSubscription : IAsyncDisposable, IMessageAck
         // Build the constant part of the filter once. A LINQ expression would have to be translated to
         // BSON by the driver on every single poll, forever, even when the queue is empty.
         unhandledFilter =
-            queueFilter != null ?
-                Filter.And(
+            queueFilter != null
+                ? Filter.And(
                     Filter.Eq(x => x.TimeHandled, null),
-                    Filter.Eq(x => x.QueueName, queueFilter)) :
-                Filter.And(
+                    Filter.Eq(x => x.QueueName, queueFilter))
+                : Filter.And(
                     Filter.Eq(x => x.TimeHandled, null),
                     Filter.Ne(x => x.QueueName, null));
 

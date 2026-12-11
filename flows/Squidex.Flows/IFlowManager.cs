@@ -15,7 +15,7 @@ public interface IFlowManager<TContext> where TContext : FlowContext
     Task EnqueueAsync(CreateFlowInstanceRequest<TContext>[] requests,
         CancellationToken ct);
 
-    Task<FlowExecutionState<TContext>> SimulateAsync(CreateFlowInstanceRequest<TContext> state,
+    Task<FlowExecutionState<TContext>> SimulateAsync(CreateFlowInstanceRequest<TContext> request,
         CancellationToken ct);
 
     Task ValidateAsync(FlowDefinition definition, AddError addError,

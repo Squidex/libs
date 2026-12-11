@@ -190,15 +190,19 @@ public sealed class MarkdownVisitor : Visitor
     private static string GetIndentByPRefix(int input)
     {
         static int IntLog10Fast(int input) =>
-            (input < 10) ? 0 :
-            (input < 100) ? 1 :
-            (input < 1000) ? 2 :
-            (input < 10000) ? 3 :
-            (input < 100000) ? 4 :
-            (input < 1000000) ? 5 :
-            (input < 10000000) ? 6 :
-            (input < 100000000) ? 7 :
-            (input < 1000000000) ? 8 : 9;
+            input switch
+            {
+                < 10 => 0,
+                < 100 => 1,
+                < 1000 => 2,
+                < 10000 => 3,
+                < 100000 => 4,
+                < 1000000 => 5,
+                < 10000000 => 6,
+                < 100000000 => 7,
+                < 1000000000 => 8,
+                _ => 9,
+            };
 
         return new string(' ', IntLog10Fast(input));
     }

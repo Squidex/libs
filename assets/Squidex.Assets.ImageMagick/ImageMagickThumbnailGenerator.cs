@@ -47,9 +47,9 @@ public sealed class ImageMagickThumbnailGenerator : AssetThumbnailGeneratorBase
             collection.Coalesce();
 
             var images =
-                targetFormatInfo?.SupportsMultipleFrames == true ?
-                collection :
-                collection.Take(1);
+                targetFormatInfo?.SupportsMultipleFrames == true
+                    ? collection
+                    : collection.Take(1);
 
             foreach (var image in images)
             {

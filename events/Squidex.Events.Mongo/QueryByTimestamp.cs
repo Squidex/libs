@@ -40,9 +40,9 @@ internal class QueryByTimestamp : QueryStrategy
     public override FilterDefinition<MongoEventCommit> FilterAfter(StreamFilter filter, ParsedStreamPosition streamPosition)
     {
         var byTimestamp =
-            streamPosition.IsEndOfCommit ?
-                Filters.Gt(x => x.Timestamp, streamPosition.Timestamp) :
-                Filters.Gte(x => x.Timestamp, streamPosition.Timestamp);
+            streamPosition.IsEndOfCommit
+                ? Filters.Gt(x => x.Timestamp, streamPosition.Timestamp)
+                : Filters.Gte(x => x.Timestamp, streamPosition.Timestamp);
 
         return Filters.And(byTimestamp, ByStream(filter));
     }

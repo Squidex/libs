@@ -54,9 +54,9 @@ public partial class MongoEventStore(
     {
         var versionInfo = await MongoVersionInfo.DetectAsync(database, options.Value.Derivate, ct);
 
-        queryStrategy = versionInfo.Dervivate == MongoDerivate.MongoDB ?
-            new QueryByTimestamp() :
-            new QueryByGlobalPosition(collection);
+        queryStrategy = versionInfo.Dervivate == MongoDerivate.MongoDB
+            ? new QueryByTimestamp()
+            : new QueryByGlobalPosition(collection);
         await queryStrategy.InitializeAsync(collection, ct);
 
         await collection.Indexes.CreateOneAsync(

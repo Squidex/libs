@@ -9,11 +9,11 @@ namespace Squidex.AI.Implementation;
 
 public sealed class ImageRequest
 {
-    required public ChatContext Context { get; init; }
+    public required ChatContext Context { get; init; }
 
-    required public Dictionary<string, string> ToolData { get; init; }
+    public required Dictionary<string, string> ToolData { get; init; }
 
-    required public string Query { get; init; }
+    public required string Query { get; init; }
 
-    required public IChatAgent ChatAgent { get; init; }
+    public required IChatAgent ChatAgent { get; init; }
 }

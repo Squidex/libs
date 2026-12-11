@@ -107,9 +107,9 @@ public sealed class DallETool(
         }
 
         var format =
-            toolContext.ToolTag is true ?
-            options.PlainResult :
-            options.DefaultResult;
+            toolContext.ToolTag is true
+                ? options.PlainResult
+                : options.DefaultResult;
 
         var result = format.Replace("{url}", url, StringComparison.Ordinal);
 

@@ -12,7 +12,7 @@ public interface IMessagingDataProvider
     Task<IReadOnlyDictionary<string, T>> GetEntriesAsync<T>(string group,
         CancellationToken ct = default) where T : notnull;
 
-    Task<IAsyncDisposable> StoreAsync<T>(string group, string key, T entry, TimeSpan expiresAfter,
+    Task<IAsyncDisposable> StoreAsync<T>(string group, string key, T value, TimeSpan expiresAfter,
         CancellationToken ct = default) where T : notnull;
 
     Task DeleteAsync(string group, string key,
