@@ -56,6 +56,71 @@ public class DalLETests
 
     [Fact]
     [Trait("Category", "Dependencies")]
+    public async Task Should_remember_downloaded_image_and_delete_it_on_cleanup()
+    {
+        var (_, services) = await CreateSutAsync(downloadImage: true);
+
+        var sut = services.GetRequiredService<IImageTool>();
+
+        var ctx = new ToolContext
+        {
+            Arguments = new Dictionary<string, ToolValue>
+            {
+                ["query"] = new ToolStringValue("Puppy"),
+            },
+            ChatAgent = null!,
+            Context = new ChatContext(),
+            ToolData = [],
+        };
+
+        await sut.ExecuteAsync(ctx, default);
+
+        var imagePath = Assert.Single(ctx.ToolData).Value;
+        var imageStore = services.GetRequiredService<IAIAssetStore>();
+
+        await imageStore.DownloadAsync(imagePath, new MemoryStream());
+
+        await sut.CleanupAsync(ctx.ToolData, default);
+
+        await Assert.ThrowsAsync<AssetNotFoundException>(() => imageStore.DownloadAsync(imagePath, new MemoryStream()));
+    }
+
+    [Fact]
+    public async Task Should_only_delete_images_on_cleanup()
+    {
+        var imageStore = A.Fake<IAIAssetStore>();
+
+        var services =
+            new ServiceCollection()
+                .AddSingleton<IHttpImageEndpoint, ImageEndpoint>()
+                .AddSingleton(imageStore)
+                .AddSingleton(A.Fake<IAssetThumbnailGenerator>())
+                .AddAI()
+                .AddDallE(TestUtils.Configuration, options =>
+                {
+                    options.ApiKey = "test";
+                })
+                .Services
+                .BuildServiceProvider();
+
+        var sut = services.GetRequiredService<IImageTool>();
+
+        var toolData = new Dictionary<string, string>
+        {
+            ["dall_e_image_dall-e/1"] = "dall-e/1",
+            ["other"] = "other/1",
+        };
+
+        await sut.CleanupAsync(toolData, default);
+
+        A.CallTo(() => imageStore.DeleteAsync("dall-e/1", A<CancellationToken>._))
+            .MustHaveHappenedOnceExactly();
+        A.CallTo(() => imageStore.DeleteAsync("other/1", A<CancellationToken>._))
+            .MustNotHaveHappened();
+    }
+
+    [Fact]
+    [Trait("Category", "Dependencies")]
     public async Task Should_create_dall_e_image()
     {
         var (sut, _) = await CreateSutAsync(downloadImage: false);

@@ -60,6 +60,8 @@ public static class AIServiceExtensions
     {
         builder.Services.Configure(config, configPath, configure);
 
+        builder.Services.TryAddSingleton<IAIAssetStore, DallEAssetStore>();
+
         builder.Services.AddSingletonAs<DallETool>()
             .AsSelf().As<IImageTool>();
 

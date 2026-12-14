@@ -15,7 +15,7 @@ namespace Squidex.AI.Implementation.OpenAI;
 
 public sealed class DallETool(
     IOptions<DallEOptions> options,
-    IAssetStore assetStore,
+    IAIAssetStore assetStore,
     IAssetThumbnailGenerator assetThumbnailGenerator,
     IChatProvider chatProvider,
     IHttpImageEndpoint httpImageEndpoint,
@@ -103,7 +103,7 @@ public sealed class DallETool(
 
         if (options.DownloadImage && !string.IsNullOrWhiteSpace(url))
         {
-            url = await DownloadImageAsync(url, null, ct);
+            url = await DownloadImageAsync(url, toolContext, ct);
         }
 
         var format =
@@ -139,14 +139,9 @@ public sealed class DallETool(
         return "image";
     }
 
-    private async Task<string> DownloadImageAsync(string url, ToolContext? toolContext,
+    private async Task<string> DownloadImageAsync(string url, ToolContext toolContext,
         CancellationToken ct)
     {
-        var imageId = Guid.NewGuid().ToString();
-
-        var imagePath = options.ImagePathPattern.Replace("{IMAGE_ID}", imageId, StringComparison.Ordinal);
-        var imageUrl = httpImageEndpoint.GetUrl(imagePath);
-
         using var httpClient = httpClientFactory.CreateClient();
         using var httpResponse = await httpClient.GetAsync(url, ct);
 
@@ -168,14 +163,11 @@ public sealed class DallETool(
         await assetThumbnailGenerator.CreateThumbnailAsync(imageSource, mimeType, imageFile, resizeOptions, ct);
         imageFile.Position = 0;
 
-        await assetStore.UploadAsync(imagePath, imageFile, true, ct);
-        imageFile.Position = 0;
+        var imagePath = await assetStore.UploadAsync(imageFile, ct);
 
-        if (toolContext != null)
-        {
-            toolContext.ToolData[$"{DataPrefix}_{imageId}"] = imagePath;
-        }
+        // Remember the image, so that it gets deleted together with the conversation.
+        toolContext.ToolData[$"{DataPrefix}_{imagePath}"] = imagePath;
 
-        return imageUrl;
+        return httpImageEndpoint.GetUrl(imagePath);
     }
 }
