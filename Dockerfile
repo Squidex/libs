@@ -1,7 +1,7 @@
 #
 # Stage 1, Build Backend
 #
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS backend
 
 WORKDIR /src
 
@@ -50,7 +50,7 @@ RUN dotnet publish --no-restore assets/Squidex.Assets.ResizeService/Squidex.Asse
 #
 # Stage 3, Build runtime
 #
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 
 # Default AspNetCore directory
 WORKDIR /app

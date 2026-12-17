@@ -665,7 +665,7 @@ public abstract class AssetThumbnailGeneratorTests
         var filePath = Path.Combine("Images", fileName);
         var fileType = GetMimeType(fileName);
 
-        return new TestImage(fileType, new FileStream(filePath, FileMode.Open));
+        return new TestImage(fileType, File.OpenRead(filePath));
     }
 
 #pragma warning disable SA1313 // Parameter names should begin with lower-case letter
