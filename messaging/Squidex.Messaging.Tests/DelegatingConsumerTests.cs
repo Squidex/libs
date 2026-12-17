@@ -14,7 +14,7 @@ namespace Squidex.Messaging;
 
 public class DelegatingConsumerTests
 {
-    private sealed class DelayHandler : IMessageHandler<TestMessage>
+    private sealed class BlockingHandler : IMessageHandler<TestMessage>
     {
         public bool IsCancelled { get; private set; }
 
@@ -23,7 +23,7 @@ public class DelegatingConsumerTests
         {
             try
             {
-                await Task.Delay(1000, ct);
+                await Task.Delay(Timeout.Infinite, ct);
             }
             catch (OperationCanceledException)
             {
@@ -33,13 +33,25 @@ public class DelegatingConsumerTests
         }
     }
 
+    private sealed class RecordingHandler : IMessageHandler<TestMessage>
+    {
+        public bool IsCancelledOnStart { get; private set; }
+
+        public Task HandleAsync(TestMessage message,
+            CancellationToken ct)
+        {
+            IsCancelledOnStart = ct.IsCancellationRequested;
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task Should_apply_timeout_to_all_handlers_of_message()
     {
         var channel = new ChannelName("queue");
         var transport = new CallbackTransport();
-        var handler1 = new DelayHandler();
-        var handler2 = new DelayHandler();
+        var handler1 = new BlockingHandler();
+        var handler2 = new RecordingHandler();
 
         var services =
             new ServiceCollection()
@@ -47,7 +59,7 @@ public class DelegatingConsumerTests
                 .AddMessaging()
                     .AddChannel(channel, true, options =>
                     {
-                        options.Timeout = TimeSpan.FromMilliseconds(1500);
+                        options.Timeout = TimeSpan.FromMilliseconds(100);
                     })
                     .AddHandler(handler1)
                     .AddHandler(handler2)
@@ -66,10 +78,10 @@ public class DelegatingConsumerTests
             .Set(HeaderNames.Type, serialized.TypeString)
             .Set(HeaderNames.Format, serialized.Format);
 
-        // The inline scheduler runs the handlers one after another.
+        // The inline scheduler runs the handlers one after another, so the second handler starts after the first one has used up the timeout.
         await transport.Callback!(new TransportResult(new TransportMessage(serialized.Data, null, headers), null), A.Fake<IMessageAck>(), default);
 
-        Assert.False(handler1.IsCancelled);
-        Assert.True(handler2.IsCancelled);
+        Assert.True(handler1.IsCancelled);
+        Assert.True(handler2.IsCancelledOnStart);
     }
 }
