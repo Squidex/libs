@@ -28,6 +28,8 @@ public sealed class MongoEventStoreFerretDbFixture() : MongoFerretFixture("event
     }
 }
 
+// FerretDB is no longer actively supported, so it is excluded from CI.
+[Trait("Category", "Dependencies")]
 public class MongoEventStoreFerretDbTests(MongoEventStoreFerretDbFixture fixture)
     : EventStoreTests, IClassFixture<MongoEventStoreFerretDbFixture>
 {

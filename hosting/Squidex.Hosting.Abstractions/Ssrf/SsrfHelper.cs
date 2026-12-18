@@ -14,6 +14,10 @@ namespace Squidex.Hosting.Ssrf;
 
 public static class SsrfHelper
 {
+    // The position of the embedded IPv4 address depends on the network, therefore the ranges are blocked completely.
+    private static readonly byte[] TeredoPrefix = [0x20, 0x01, 0x00, 0x00];
+    private static readonly byte[] Nat64LocalPrefix = [0x00, 0x64, 0xff, 0x9b, 0x00, 0x01];
+
     public static bool IsPrivateOrReservedIp(IPAddress ip, HashSet<IPAddress>? blackList)
     {
         // Normalize IPv6 forms that actually route to an IPv4 destination back to their
@@ -55,7 +59,10 @@ public static class SsrfHelper
                 ip.IsIPv6LinkLocal ||                                       // fe80::/10
                 ip.IsIPv6SiteLocal ||                                       // fec0::/10 (deprecated)
                 ip.IsIPv6Multicast ||                                       // ff00::/8
-                ((bytes[0] & 0xfe) == 0xfc);                                // fc00::/7 - Unique local
+                ((bytes[0] & 0xfe) == 0xfc) ||                              // fc00::/7 - Unique local
+                ip.Equals(IPAddress.IPv6Any) ||                             // :: connects to the local host
+                bytes.AsSpan().StartsWith(TeredoPrefix) ||                  // 2001::/32 - Teredo
+                bytes.AsSpan().StartsWith(Nat64LocalPrefix);                // 64:ff9b:1::/48 - Local NAT64
 
             if (isBlocked)
             {

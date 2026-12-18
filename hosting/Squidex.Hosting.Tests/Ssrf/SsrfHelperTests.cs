@@ -179,6 +179,23 @@ public class SsrfHelperTests
     }
 
     [Theory]
+    [InlineData("::")] // ..connects to the local host
+    [InlineData("2001:0:4136:e378:8000:63bf:80ff:fffe")] // Teredo of 127.0.0.1
+    [InlineData("2001:0:4136:e378:8000:63bf:5601:5601")] // Teredo of 169.254.169.254
+    [InlineData("64:ff9b:1::a9fe:a9fe")] // Local NAT64 of 169.254.169.254
+    [InlineData("64:ff9b:1:a00:0:100::")] // Local NAT64 of 10.0.0.1 with /48 prefix
+    public void Should_block_teredo_local_nat64_and_unspecified_addresses(string ip)
+    {
+        var address = IPAddress.Parse(ip);
+
+        var result = SsrfHelper.IsPrivateOrReservedIp(address, null);
+
+        Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData("2001:1::1")] // ..next to the Teredo range
+    [InlineData("64:ff9b::808:808")] // NAT64 of a public IPv4 must stay allowed
     [InlineData("::ffff:8.8.8.8")] // ..mapped public IPv4 must stay allowed
     [InlineData("2002:0808:0808::")] // 6to4 of a public IPv4 must stay allowed
     public void Should_allow_ipv6_wrapped_public_addresses(string ip)
